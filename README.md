@@ -1,5 +1,9 @@
 # 🐾 Min Pin Coat Color Genetics Calculator
 
+**Live app:** https://allancarter.github.io/minpin-coat-color-genetics/
+
+**GitHub repo:** https://github.com/allancarter/minpin-coat-color-genetics
+
 An interactive Punnett square calculator for Miniature Pinscher coat color genetics, covering the **E, A, B, and D loci**. Built as a Progressive Web App (PWA) — installable on Android and iPhone home screens, works fully offline after first visit.
 
 ## Features
