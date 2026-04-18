@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Min Pin Coat Color Genetics</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c4521a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Min Pin Genetics">
+<link rel="apple-touch-icon" href="icon-512.png">
+
+<!-- SEO / Social -->
+<meta name="description" content="Miniature Pinscher coat color genetics calculator. Predict puppy coat colors using E, A, B, and D locus Punnett squares.">
+<meta property="og:title" content="Min Pin Coat Color Genetics Calculator">
+<meta property="og:description" content="Predict Min Pin puppy coat colors with this interactive 4-locus Punnett square calculator.">
+<meta property="og:image" content="icon-512.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1008;
+    --cream: #fdf6ec;
+    --rust: #c4521a;
+    --border: #c4a882;
+    --card: #fff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse at 10% 0%, rgba(196,82,26,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse at 90% 100%, rgba(92,51,23,0.07) 0%, transparent 55%);
+  }
+
+  header { text-align: center; margin-bottom: 2rem; }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 900; line-height: 1.1;
+  }
+  header h1 span { color: var(--rust); }
+  header p {
+    font-size: 0.7rem; color: #7a6550; margin-top: 0.4rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 1.2rem;
+    justify-content: center; margin-bottom: 1.8rem;
+  }
+  .parent-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1.1rem 1.3rem;
+    min-width: 230px; max-width: 280px;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  .parent-card h3 {
+    font-family: 'Playfair Display', serif; font-size: 1rem;
+    margin-bottom: 0.9rem; border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem;
+  }
+  .gene-row { margin-bottom: 0.7rem; }
+  .gene-row label {
+    display: block; font-size: 0.61rem; letter-spacing: 0.09em;
+    text-transform: uppercase; color: #7a6550; margin-bottom: 0.22rem;
+  }
+  .gene-row select {
+    width: 100%; padding: 0.38rem 1.6rem 0.38rem 0.55rem;
+    border: 1.5px solid var(--border); border-radius: 6px;
+    font-family: 'DM Mono', monospace; font-size: 0.76rem;
+    background: var(--cream); color: var(--ink); cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c4521a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.5rem center;
+  }
+  .gene-row select:focus { outline: none; border-color: var(--rust); }
+
+  /* TABLE SECTION */
+  .table-section {
+    max-width: 960px; margin: 0 auto 1.4rem;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1.2rem;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  .table-section h2 {
+    font-family: 'Playfair Display', serif; font-size: 1rem;
+    margin-bottom: 0.8rem; text-align: center;
+  }
+  .table-scroll { overflow-x: auto; }
+
+  table { border-collapse: collapse; font-size: 0.64rem; }
+  th, td {
+    border: 1.5px solid var(--border);
+    text-align: center; vertical-align: middle;
+    padding: 0.3rem 0.35rem;
+  }
+  th {
+    background: var(--ink); color: var(--cream);
+    font-family: 'Playfair Display', serif; font-weight: 700;
+    font-size: 0.7rem; padding: 0.5rem 0.5rem; white-space: nowrap;
+  }
+  th.corner { background: transparent; border-color: transparent; }
+  th.row-head {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 0.68rem; padding: 0.6rem 0.3rem; white-space: nowrap;
+  }
+
+  .cell-inner {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 0.18rem; padding: 0.1rem 0.1rem;
+  }
+  .color-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid rgba(0,0,0,0.18); flex-shrink: 0;
+  }
+  .geno-text {
+    font-size: 0.57rem; color: #6a5540;
+    line-height: 1.25; letter-spacing: 0.01em;
+  }
+  .pheno-text {
+    font-size: 0.59rem; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.2;
+  }
+
+  /* FOOTNOTES */
+  .footnotes {
+    max-width: 960px; margin: 0 auto 1.4rem;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.3rem;
+    font-size: 0.68rem; color: #5a4535; line-height: 1.75;
+  }
+  .footnotes h3 {
+    font-family: 'Playfair Display', serif; font-size: 0.85rem;
+    margin-bottom: 0.5rem; color: var(--ink);
+    text-transform: uppercase; letter-spacing: 0.07em;
+  }
+  .footnote-item { margin-bottom: 0.3rem; }
+  .footnote-item b { color: var(--ink); }
+
+  /* SUMMARY */
+  .summary {
+    max-width: 960px; margin: 0 auto 1.4rem;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1.2rem;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  .summary h2 {
+    font-family: 'Playfair Display', serif; font-size: 1rem;
+    margin-bottom: 0.9rem; border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem;
+  }
+  .ratio-grid { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+  .ratio-item {
+    display: flex; align-items: center; gap: 0.45rem;
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.7rem;
+  }
+  .ratio-item .pct {
+    font-family: 'Playfair Display', serif; font-size: 1rem;
+    font-weight: 700; color: var(--rust); min-width: 3rem;
+  }
+  .ratio-item .desc { line-height: 1.4; color: #4a3828; }
+  .ratio-item .fault {
+    font-size: 0.6rem; color: #b84a1a; margin-top: 0.1rem;
+  }
+
+  /* LEGEND */
+  .legend {
+    max-width: 960px; margin: 0 auto;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1.2rem 1.4rem;
+    font-size: 0.67rem; color: #5a4535; line-height: 1.8;
+  }
+  .legend > strong {
+    font-family: 'Playfair Display', serif; font-size: 0.8rem;
+    color: var(--ink); display: block; text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 0.6rem;
+  }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.9rem 1.5rem;
+  }
+  .legend-block b { color: var(--ink); }
+  .fault-note { color: #b84a1a; font-style: italic; }
+
+  /* SHARE */
+  .share-bar {
+    max-width: 960px; margin: 0 auto 1.4rem;
+    display: flex; align-items: center; gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+  .share-btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: #1877F2; color: #fff;
+    border: none; border-radius: 8px;
+    padding: 0.6rem 1.1rem; font-family: 'DM Mono', monospace;
+    font-size: 0.78rem; font-weight: 500; cursor: pointer;
+    letter-spacing: 0.04em; transition: background 0.15s;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+  }
+  .share-btn:hover { background: #1464d8; }
+  .share-btn svg { flex-shrink: 0; }
+  .share-toast {
+    font-size: 0.7rem; color: #5a7a50;
+    background: #eef5eb; border: 1px solid #aacca0;
+    border-radius: 6px; padding: 0.35rem 0.7rem;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .share-toast.show { opacity: 1; }
+
+  @media (max-width: 500px) {
+    .geno-text { font-size: 0.52rem; }
+    .pheno-text { font-size: 0.52rem; }
+    .color-dot { width: 11px; height: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Min Pin <span>Genetics</span></h1>
+  <p>Coat Color Calculator · E · A · B · D</p>
+</header>
+
+<div class="controls">
+  <div class="parent-card">
+    <h3>🐕 Sire (Father)</h3>
+    <div class="gene-row">
+      <label>E Locus — Extension</label>
+      <select id="sire-E" onchange="render()">
+        <option value="EE">EE — Full extension</option>
+        <option value="Ee">Ee — Full (clear red carrier)</option>
+        <option value="ee">ee — Clear Red</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>A Locus — Agouti Pattern</label>
+      <select id="sire-A" onchange="render()">
+        <option value="atat">at/at — Black/Choc &amp; Rust</option>
+        <option value="ayat">ay/at — Stag Red (rust carrier)</option>
+        <option value="ayay">ay/ay — Stag Red</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>B Locus — Black/Chocolate</label>
+      <select id="sire-B" onchange="render()">
+        <option value="BB">BB — Black pigment</option>
+        <option value="Bb">Bb — Black (choc carrier)</option>
+        <option value="bb">bb — Chocolate (no black pigment)</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>D Locus — Dilution</label>
+      <select id="sire-D" onchange="render()">
+        <option value="DD">DD — Full color</option>
+        <option value="Dd">Dd — Full (dilute carrier)</option>
+        <option value="dd">dd — Dilute</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="parent-card">
+    <h3>🐕 Dam (Mother)</h3>
+    <div class="gene-row">
+      <label>E Locus — Extension</label>
+      <select id="dam-E" onchange="render()">
+        <option value="EE">EE — Full extension</option>
+        <option value="Ee">Ee — Full (clear red carrier)</option>
+        <option value="ee">ee — Clear Red</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>A Locus — Agouti Pattern</label>
+      <select id="dam-A" onchange="render()">
+        <option value="atat">at/at — Black/Choc &amp; Rust</option>
+        <option value="ayat">ay/at — Stag Red (rust carrier)</option>
+        <option value="ayay">ay/ay — Stag Red</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>B Locus — Black/Chocolate</label>
+      <select id="dam-B" onchange="render()">
+        <option value="BB">BB — Black pigment</option>
+        <option value="Bb">Bb — Black (choc carrier)</option>
+        <option value="bb">bb — Chocolate (no black pigment)</option>
+      </select>
+    </div>
+    <div class="gene-row">
+      <label>D Locus — Dilution</label>
+      <select id="dam-D" onchange="render()">
+        <option value="DD">DD — Full color</option>
+        <option value="Dd">Dd — Full (dilute carrier)</option>
+        <option value="dd">dd — Dilute</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="table-section">
+  <h2 id="table-title">Punnett Square</h2>
+  <div class="table-scroll" id="table-wrap">
+    <p style="text-align:center;color:#9a7a60;font-size:0.75rem">Calculating...</p>
+  </div>
+</div>
+
+<div class="footnotes" id="footnotes"></div>
+<div class="summary" id="summary"></div>
+
+<div class="share-bar">
+  <button class="share-btn" onclick="shareToFacebook()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.791-4.697 4.533-4.697 1.313 0 2.686.236 2.686.236v2.971h-1.514c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+    </svg>
+    Share to Facebook
+  </button>
+  <span class="share-toast" id="share-toast">✓ Results copied to clipboard!</span>
+</div>
+
+<div class="legend">
+  <strong>Locus Reference</strong>
+  <div class="legend-grid">
+    <div class="legend-block">
+      <b>E locus (Extension) — evaluated first:</b><br>
+      EE or Ee → eumelanin expressed; A &amp; B loci determine coat pattern<br>
+      ee → phaeomelanin only → <em>Clear Red</em> (no eumelanin in coat)<br>
+      Clear Red is distinct from Stag Red: ee dogs still have nose &amp; eye rim
+      pigment determined by B locus
+    </div>
+    <div class="legend-block">
+      <b>A locus (Agouti) — pattern when E is expressed:</b><br>
+      a<sup>y</sup>/a<sup>y</sup> or a<sup>y</sup>/a<sup>t</sup> → Stag Red
+      (a<sup>y</sup> dominant; masks tan points)<br>
+      a<sup>t</sup>/a<sup>t</sup> → full tan-point pattern (rust markings expressed)<br>
+      Required for Black &amp; Rust or Chocolate &amp; Rust coat<br>
+      All breed-standard Min Pins are a<sup>t</sup>/a<sup>t</sup>
+    </div>
+    <div class="legend-block">
+      <b>B locus (Brown) — controls black pigment:</b><br>
+      BB or Bb → black-based eumelanin (black nose, dark eye rims)<br>
+      bb → no black pigment; chocolate coat, liver/brown nose<br>
+      <span class="fault-note">⚠ A red or stag red dog with bb will have a
+      brown/liver nose — a fault per AKC breed standard</span>
+    </div>
+    <div class="legend-block">
+      <b>D locus (Dilution):</b><br>
+      DD or Dd → full, rich coat color<br>
+      dd → dilutes black → Blue &amp; Rust · chocolate → Isabella &amp; Rust<br>
+      Dilution also lightens rust/tan points<br>
+      <span class="fault-note">⚠ Blue and Isabella are disqualifying faults per AKC</span>
+    </div>
+    <div class="legend-block">
+      <b>K locus (Dominant Black) — fixed in the breed:</b><br>
+      All Min Pins are K<sup>y</sup>/K<sup>y</sup>; this locus is not variable
+      and is not shown in the calculator. K<sup>y</sup>/K<sup>y</sup> allows the
+      A locus to be expressed.
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── PHENOTYPE COLORS ──────────────────────────────────────────────────────
+const PHENO_STYLE = {
+  'Clear Red':          { dot: '#d4832a', bg: '#fff5eb' },
+  'Stag Red':           { dot: '#a85e1a', bg: '#fff0e0' },
+  'Black & Rust':       { dot: '#2a1f1a', bg: '#f5ede6' },
+  'Blue & Rust':        { dot: '#6b7f8f', bg: '#eef2f5' },
+  'Chocolate & Rust':   { dot: '#5c3317', bg: '#f8f0e8' },
+  'Isabella & Rust':    { dot: '#b08870', bg: '#f9f2ec' },
+};
+
+const PHENO_ORDER = [
+  'Black & Rust', 'Chocolate & Rust', 'Blue & Rust', 'Isabella & Rust',
+  'Stag Red', 'Clear Red'
+];
+
+const AKC_FAULTS = {
+  'Blue & Rust':      'AKC disqualifying fault (dilute)',
+  'Isabella & Rust':  'AKC disqualifying fault (dilute)',
+  'Chocolate & Rust': 'AKC fault — liver nose',
+};
+
+// ─── GENETICS HELPERS ─────────────────────────────────────────────────────
+function alleles(locus) {
+  // Returns [allele1, allele2] for a given locus string
+  const map = {
+    'EE': ['E','E'], 'Ee': ['E','e'], 'ee': ['e','e'],
+    'BB': ['B','B'], 'Bb': ['B','b'], 'bb': ['b','b'],
+    'DD': ['D','D'], 'Dd': ['D','d'], 'dd': ['d','d'],
+    'atat': ['at','at'], 'ayat': ['ay','at'], 'ayay': ['ay','ay'],
+  };
+  return map[locus];
+}
+
+function combine(a1, a2, gene) {
+  if (gene === 'E') {
+    const h = (a1 === 'E' ? 1 : 0) + (a2 === 'E' ? 1 : 0);
+    return h === 2 ? 'EE' : h === 1 ? 'Ee' : 'ee';
+  }
+  if (gene === 'B') {
+    const h = (a1 === 'B' ? 1 : 0) + (a2 === 'B' ? 1 : 0);
+    return h === 2 ? 'BB' : h === 1 ? 'Bb' : 'bb';
+  }
+  if (gene === 'D') {
+    const h = (a1 === 'D' ? 1 : 0) + (a2 === 'D' ? 1 : 0);
+    return h === 2 ? 'DD' : h === 1 ? 'Dd' : 'dd';
+  }
+  if (gene === 'A') {
+    // ay dominant over at
+    const hasAy = (a1 === 'ay' || a2 === 'ay');
+    const homAy = (a1 === 'ay' && a2 === 'ay');
+    return homAy ? 'ayay' : hasAy ? 'ayat' : 'atat';
+  }
+}
+
+function phenotype(E, A, B, D) {
+  // 1. ee = Clear Red regardless
+  if (E === 'ee') return 'Clear Red';
+  // 2. A locus: ay/_ = Stag Red (tan points suppressed)
+  if (A === 'ayay' || A === 'ayat') return 'Stag Red';
+  // 3. at/at: tan points expressed — B and D determine color
+  const isDilute = D === 'dd';
+  const isChoc   = B === 'bb';
+  if (isChoc) return isDilute ? 'Isabella & Rust' : 'Chocolate & Rust';
+  return isDilute ? 'Blue & Rust' : 'Black & Rust';
+}
+
+// Normalize genotype display: always dominant allele first
+function normGeno(locus, gene) {
+  return locus; // already normalized by combine()
+}
+
+// ─── BUILD GAMETES ─────────────────────────────────────────────────────────
+function buildGametes(E, A, B, D) {
+  const Ea = alleles(E), Aa = alleles(A), Ba = alleles(B), Da = alleles(D);
+  const gametes = [];
+  for (const e of Ea) for (const a of Aa) for (const b of Ba) for (const d of Da)
+    gametes.push({ E: e, A: a, B: b, D: d });
+  return gametes;
+}
+
+function gameteKey(g) { return `${g.E}|${g.A}|${g.B}|${g.D}`; }
+function gameteLabel(g) { return `${g.E} ${g.A} ${g.B} ${g.D}`; }
+
+function dedupeGametes(gametes) {
+  const seen = new Set();
+  return gametes.filter(g => {
+    const k = gameteKey(g);
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+}
+
+function crossGametes(sg, dg) {
+  return {
+    E: combine(sg.E, dg.E, 'E'),
+    A: combine(sg.A, dg.A, 'A'),
+    B: combine(sg.B, dg.B, 'B'),
+    D: combine(sg.D, dg.D, 'D'),
+  };
+}
+
+// ─── DETERMINE VARIABLE LOCI ───────────────────────────────────────────────
+// A locus is variable if offspring can differ; same for others.
+function getVariableLoci(sireGametes, damGametes) {
+  const variable = [];
+  for (const gene of ['E', 'A', 'B', 'D']) {
+    const sireVals = new Set(sireGametes.map(g => g[gene]));
+    const damVals  = new Set(damGametes.map(g => g[gene]));
+    // If both parents contribute only one allele value, offspring are fixed at that locus
+    if (sireVals.size === 1 && damVals.size === 1 && [...sireVals][0] === [...damVals][0]) {
+      // fixed — will become footnote
+    } else {
+      variable.push(gene);
+    }
+  }
+  return variable;
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+  const sireE = document.getElementById('sire-E').value;
+  const sireA = document.getElementById('sire-A').value;
+  const sireB = document.getElementById('sire-B').value;
+  const sireD = document.getElementById('sire-D').value;
+  const damE  = document.getElementById('dam-E').value;
+  const damA  = document.getElementById('dam-A').value;
+  const damB  = document.getElementById('dam-B').value;
+  const damD  = document.getElementById('dam-D').value;
+
+  const sireGametes = buildGametes(sireE, sireA, sireB, sireD);
+  const damGametes  = buildGametes(damE,  damA,  damB,  damD);
+
+  // Count phenotypes across all combos (with frequency weighting)
+  const counts = {};
+  let total = 0;
+  sireGametes.forEach(sg => damGametes.forEach(dg => {
+    const off = crossGametes(sg, dg);
+    const p = phenotype(off.E, off.A, off.B, off.D);
+    counts[p] = (counts[p] || 0) + 1;
+    total++;
+  }));
+
+  // Determine which loci are variable for table display
+  const varLoci = getVariableLoci(sireGametes, damGametes);
+
+  // Fixed loci
+  const fixedLoci = ['E','A','B','D'].filter(g => !varLoci.includes(g));
+
+  // Build column and row gametes using only variable loci
+  function projectGamete(g, loci) {
+    return loci.reduce((acc, l) => { acc[l] = g[l]; return acc; }, {});
+  }
+  function projKey(g) { return varLoci.map(l => g[l]).join('|'); }
+
+  const projSire = dedupeArr(sireGametes.map(g => projectGamete(g, varLoci)), projKey);
+  const projDam  = dedupeArr(damGametes.map(g => projectGamete(g, varLoci)), projKey);
+
+  // Build table
+  const wrap = document.getElementById('table-wrap');
+
+  if (varLoci.length === 0) {
+    // All loci fixed — just show result
+    const off = crossGametes(sireGametes[0], damGametes[0]);
+    const p = phenotype(off.E, off.A, off.B, off.D);
+    const ps = PHENO_STYLE[p] || { dot: '#999', bg: '#eee' };
+    wrap.innerHTML = `<div style="text-align:center;padding:1rem">
+      <div style="display:inline-flex;align-items:center;gap:0.6rem;background:${ps.bg};
+        border:1.5px solid var(--border);border-radius:10px;padding:0.7rem 1.2rem">
+        <div style="width:20px;height:20px;border-radius:50%;background:${ps.dot};
+          border:1.5px solid rgba(0,0,0,0.18)"></div>
+        <span style="font-size:0.85rem;font-weight:500;text-transform:uppercase;
+          letter-spacing:0.06em;color:${ps.dot}">100% ${p}</span>
+      </div>
+    </div>`;
+    document.getElementById('table-title').textContent = 'Result — All Loci Fixed';
+  } else {
+    // Render Punnett table
+    const nC = projSire.length, nR = projDam.length;
+    document.getElementById('table-title').textContent =
+      `Punnett Square — ${varLoci.join(', ')} loci (${nC}×${nR})`;
+
+    let html = `<table style="margin:0 auto">`;
+    // Header row
+    html += `<tr><th class="corner"></th>`;
+    projSire.forEach(g => {
+      html += `<th>${varLoci.map(l => fmtAllele(g[l], l)).join(' ')}</th>`;
+    });
+    html += `</tr>`;
+
+    projDam.forEach(dg => {
+      html += `<tr><th class="row-head">${varLoci.map(l => fmtAllele(dg[l], l)).join(' ')}</th>`;
+      projSire.forEach(sg => {
+        // Cross just the variable loci; fixed loci pulled from first gamete
+        const fullSg = mergeFixed(sg, sireGametes[0], varLoci);
+        const fullDg = mergeFixed(dg, damGametes[0], varLoci);
+        const off = crossGametes(fullSg, fullDg);
+        const p = phenotype(off.E, off.A, off.B, off.D);
+        const ps = PHENO_STYLE[p] || { dot: '#999', bg: '#f9f9f9' };
+
+        // Genotype label — only variable loci
+        const genoLines = varLoci.map(l => `${l}: ${off[l]}`);
+
+        html += `<td style="background:${ps.bg}">
+          <div class="cell-inner">
+            <div class="color-dot" style="background:${ps.dot}"></div>
+            <span class="geno-text">${genoLines.join('<br>')}</span>
+            <span class="pheno-text" style="color:${ps.dot}">${p}</span>
+          </div>
+        </td>`;
+      });
+      html += `</tr>`;
+    });
+    html += `</table>`;
+    wrap.innerHTML = html;
+  }
+
+  // Footnotes for fixed loci + K locus
+  const fnDiv = document.getElementById('footnotes');
+  let fnHtml = `<h3>Fixed Loci (not shown in table)</h3>`;
+  fnHtml += `<div class="footnote-item"><b>K locus:</b> All Min Pins are K<sup>y</sup>/K<sup>y</sup> — fixed breed-wide. K<sup>y</sup>/K<sup>y</sup> allows the A locus to control coat pattern.</div>`;
+
+  fixedLoci.forEach(l => {
+    const val = alleles(document.getElementById(`sire-${l}`).value)[0];
+    const damVal = alleles(document.getElementById(`dam-${l}`).value)[0];
+    const offGeno = combine(val, damVal, l);
+    fnHtml += `<div class="footnote-item"><b>${l} locus:</b> Both parents carry identical alleles — all offspring will be <em>${offGeno}</em> at this locus.</div>`;
+  });
+
+  fnDiv.innerHTML = fnHtml;
+
+  // Summary
+  let sumHtml = `<h2>Expected Offspring Ratios</h2><div class="ratio-grid">`;
+  PHENO_ORDER.forEach(name => {
+    if (!counts[name]) return;
+    const pct = (counts[name] / total * 100);
+    const pctStr = Number.isInteger(pct) ? pct + '%' : pct.toFixed(1) + '%';
+    const ps = PHENO_STYLE[name];
+    const fault = AKC_FAULTS[name] || '';
+    sumHtml += `<div class="ratio-item">
+      <div class="color-dot" style="background:${ps.dot};width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(0,0,0,0.15);flex-shrink:0"></div>
+      <span class="pct">${pctStr}</span>
+      <span class="desc">${name}<br>
+        <span style="color:#9a7a60;font-size:0.62rem">${counts[name]}/${total} combos</span>
+        ${fault ? `<br><span class="fault">⚠ ${fault}</span>` : ''}
+      </span>
+    </div>`;
+  });
+  sumHtml += `</div>`;
+  document.getElementById('summary').innerHTML = sumHtml;
+}
+
+function fmtAllele(a, gene) {
+  // Superscript notation for A locus
+  if (gene === 'A') return a.replace('ay','a<sup>y</sup>').replace('at','a<sup>t</sup>');
+  return a;
+}
+
+function mergeFixed(proj, fullGamete, varLoci) {
+  const merged = Object.assign({}, fullGamete);
+  varLoci.forEach(l => merged[l] = proj[l]);
+  return merged;
+}
+
+function dedupeArr(arr, keyFn) {
+  const seen = new Set();
+  return arr.filter(x => {
+    const k = keyFn(x);
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+}
+
+// ─── SHARE TO FACEBOOK ────────────────────────────────────────────────────
+function shareToFacebook() {
+  // Build a plain-text summary of current parent selections and results
+  const sireE = document.getElementById('sire-E').value;
+  const sireA = document.getElementById('sire-A').value;
+  const sireB = document.getElementById('sire-B').value;
+  const sireD = document.getElementById('sire-D').value;
+  const damE  = document.getElementById('dam-E').value;
+  const damA  = document.getElementById('dam-A').value;
+  const damB  = document.getElementById('dam-B').value;
+  const damD  = document.getElementById('dam-D').value;
+
+  const sireGametes = buildGametes(sireE, sireA, sireB, sireD);
+  const damGametes  = buildGametes(damE,  damA,  damB,  damD);
+
+  const counts = {};
+  let total = 0;
+  sireGametes.forEach(sg => damGametes.forEach(dg => {
+    const off = crossGametes(sg, dg);
+    const p = phenotype(off.E, off.A, off.B, off.D);
+    counts[p] = (counts[p] || 0) + 1;
+    total++;
+  }));
+
+  const sireLabel = `${sireE} ${sireA} ${sireB} ${sireD}`;
+  const damLabel  = `${damE} ${damA} ${damB} ${damD}`;
+
+  let text = `🐾 Min Pin Coat Color Genetics\n`;
+  text += `Sire: ${sireLabel}\n`;
+  text += `Dam:  ${damLabel}\n`;
+  text += `${'─'.repeat(34)}\nExpected Offspring Ratios:\n`;
+
+  PHENO_ORDER.forEach(name => {
+    if (!counts[name]) return;
+    const pct = (counts[name] / total * 100);
+    const pctStr = Number.isInteger(pct) ? pct + '%' : pct.toFixed(1) + '%';
+    const fault = AKC_FAULTS[name] ? ' ⚠ ' + AKC_FAULTS[name] : '';
+    text += `  • ${pctStr.padStart(5)}  ${name}${fault}\n`;
+  });
+
+  text += `\nAll Min Pins are Ky/Ky (K locus fixed) and at/at required for tan-point colors.\nCalculated with the Min Pin Coat Color Genetics Calculator.`;
+
+  // Copy to clipboard
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('share-toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }).catch(() => {
+    // Fallback for clipboard failure (e.g. inside iframe)
+    prompt('Copy this text and paste it into Facebook:', text);
+  });
+
+  // Open Facebook composer in new tab
+  window.open('https://www.facebook.com/', '_blank');
+}
+
+render();
+
+// ─── SERVICE WORKER REGISTRATION ──────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>

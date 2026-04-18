@@ -1,0 +1,24 @@
+{
+  "name": "Min Pin Coat Color Genetics",
+  "short_name": "Min Pin Genetics",
+  "description": "Miniature Pinscher coat color Punnett square calculator — E, A, B, and D locus",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fdf6ec",
+  "theme_color": "#c4521a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
